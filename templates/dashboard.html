@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard — DS Codification Intelligence System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Exo+2:ital,wght@0,300;0,400;0,600;0,800;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --navy:#0A1929;--navy-mid:#1B3A6B;--navy-lt:#2E6DA4;
+  --gold:#FFD700;--gold-lt:#FFC200;--gold-dk:#B8860B;
+  --red:#C0392B;--green:#1A7A4A;--green-lt:#27AE60;
+  --cyan:#00D4FF;--white:#FFFFFF;--off-white:#E8EEF6;--gray:#8899B0;
+  --bg:#050D1A;--bg-card:#0A1929;--bg-card2:#0F2035;
+  --font-hud:'Orbitron',monospace;--font-ui:'Rajdhani',sans-serif;--font-body:'Exo 2',sans-serif;
+  --tr:.3s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--off-white);display:flex;min-height:100vh;overflow-x:hidden;}
+canvas#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;}
+.scan{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,.012) 2px,rgba(0,212,255,.012) 4px);}
+
+/* ══ SIDEBAR ══════════════════════════════════════════════════════ */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:250px;z-index:50;background:rgba(5,13,26,.98);border-right:1px solid rgba(46,109,164,.25);display:flex;flex-direction:column;padding:1.2rem 0;backdrop-filter:blur(20px);}
+
+.sb-logo-row{display:flex;align-items:center;gap:12px;padding:.8rem 1.4rem 1.2rem;border-bottom:1px solid rgba(46,109,164,.2);margin-bottom:.8rem;}
+.sb-logo-img{height:48px;width:auto;filter:drop-shadow(0 0 8px rgba(255,215,0,.35));}
+.sb-logo-text .t1{font-family:var(--font-hud);font-size:.72rem;color:var(--gold);font-weight:700;}
+.sb-logo-text .t2{font-size:.6rem;color:var(--gray);font-family:var(--font-ui);}
+.sb-logo-text .t3{font-size:.55rem;color:var(--cyan);font-family:var(--font-hud);letter-spacing:.06em;}
+
+.sb-nav{display:flex;flex-direction:column;gap:3px;padding:0 .8rem;flex:1;}
+.sb-link{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:9px;color:var(--gray);text-decoration:none;font-family:var(--font-ui);font-weight:600;font-size:.9rem;transition:all var(--tr);cursor:pointer;border:none;background:none;width:100%;text-align:left;}
+.sb-link:hover{background:rgba(46,109,164,.15);color:var(--white);}
+.sb-link.active{background:linear-gradient(90deg,rgba(255,215,0,.1),rgba(255,215,0,.04));color:var(--gold);border-left:3px solid var(--gold);padding-left:11px;}
+.sb-icon{font-size:1rem;width:22px;text-align:center;flex-shrink:0;}
+.sb-step{margin-left:auto;font-family:var(--font-hud);font-size:.5rem;color:rgba(136,153,176,.5);}
+.sb-link.active .sb-step{color:rgba(255,215,0,.5);}
+
+/* ── Back to Home (improved) ── */
+.sb-footer{padding:1rem 1rem 1.2rem;border-top:1px solid rgba(46,109,164,.2);display:flex;flex-direction:column;gap:.8rem;}
+.btn-home{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:13px 16px;
+  background:linear-gradient(135deg,rgba(27,58,107,.7),rgba(46,109,164,.5));
+  color:var(--off-white);
+  border:1.5px solid rgba(46,109,164,.5);
+  border-radius:10px;
+  font-family:var(--font-ui);font-weight:700;font-size:.95rem;
+  text-decoration:none;
+  letter-spacing:.04em;
+  transition:all var(--tr);
+  cursor:pointer;
+}
+.btn-home:hover{
+  background:linear-gradient(135deg,var(--gold-dk),var(--gold));
+  color:var(--navy);
+  border-color:var(--gold);
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(255,215,0,.25);
+  text-decoration:none;
+}
+.btn-home-icon{font-size:1.1rem;}
+.sb-credits{font-size:.62rem;color:rgba(136,153,176,.45);font-family:var(--font-hud);line-height:1.5;text-align:center;}
+
+/* ══ MAIN ═════════════════════════════════════════════════════════ */
+.db-main{margin-left:250px;flex:1;min-height:100vh;padding:1.5rem 2rem 4rem;position:relative;z-index:2;}
+
+/* ── Top Bar ── */
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;padding-bottom:1.2rem;border-bottom:1px solid rgba(46,109,164,.2);}
+.topbar-title{font-family:var(--font-hud);font-size:1rem;font-weight:700;color:var(--white);letter-spacing:.03em;}
+.topbar-sub{font-size:.75rem;color:var(--gray);margin-top:3px;font-family:var(--font-ui);}
+.topbar-right{display:flex;align-items:center;gap:1.5rem;}
+.live-badge{display:flex;align-items:center;gap:7px;font-family:var(--font-hud);font-size:.6rem;color:var(--green-lt);letter-spacing:.1em;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green-lt);animation:pulse-g 1.8s ease-in-out infinite;}
+.db-clock{font-family:var(--font-hud);font-size:.82rem;color:var(--cyan);letter-spacing:.08em;}
+
+/* ── KPI Strip ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:.9rem;margin-bottom:1.8rem;}
+.kpi-box{background:var(--bg-card);border:1px solid rgba(46,109,164,.22);border-radius:11px;padding:1rem;text-align:center;transition:all var(--tr);cursor:default;}
+.kpi-box:hover{transform:translateY(-4px);border-color:rgba(46,109,164,.5);}
+.kpi-box.danger{border-color:rgba(192,57,43,.3);}
+.kpi-box.danger:hover{border-color:var(--red);}
+.kpi-val{font-family:var(--font-hud);font-size:1.6rem;font-weight:700;color:var(--white);line-height:1;}
+.kpi-val.gold{color:var(--gold);}
+.kpi-lbl{font-size:.62rem;color:var(--gray);margin-top:5px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-ui);}
+
+/* ── Sections ── */
+.db-section{display:none;}
+.db-section.active{display:block;animation:fadeIn .4s ease;}
+.section-card{background:var(--bg-card);border:1px solid rgba(46,109,164,.22);border-radius:16px;padding:2rem;}
+.sc-hdr{display:flex;align-items:center;gap:1.2rem;margin-bottom:2rem;padding-bottom:1.2rem;border-bottom:1px solid rgba(46,109,164,.18);}
+.sc-icon{font-size:2rem;}
+.sc-title{font-family:var(--font-ui);font-size:1.25rem;font-weight:700;color:var(--white);}
+.sc-sub{font-size:.8rem;color:var(--gray);margin-top:3px;}
+.sc-step{margin-left:auto;font-family:var(--font-hud);font-size:2rem;font-weight:800;color:rgba(46,109,164,.2);}
+
+/* ── Upload Zone ── */
+.upload-zone{border:2px dashed rgba(46,109,164,.35);border-radius:12px;padding:3rem 2rem;text-align:center;transition:all var(--tr);cursor:pointer;}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--gold);background:rgba(255,215,0,.025);}
+.uz-icon{font-size:3.2rem;margin-bottom:1rem;}
+.uz-title{font-family:var(--font-ui);font-size:1.1rem;font-weight:600;color:var(--white);margin-bottom:6px;}
+.uz-sub{color:var(--gray);font-size:.85rem;margin-bottom:8px;}
+.uz-formats{font-size:.68rem;color:rgba(136,153,176,.45);margin-bottom:1.5rem;font-family:var(--font-hud);}
+.btn-browse{background:transparent;border:1.5px solid rgba(46,109,164,.5);color:var(--off-white);padding:10px 28px;border-radius:8px;font-family:var(--font-ui);font-weight:600;font-size:.9rem;cursor:pointer;transition:all var(--tr);}
+.btn-browse:hover{border-color:var(--gold);color:var(--gold);}
+.uz-progress{padding-top:2rem;}
+.pbar{height:7px;background:rgba(46,109,164,.18);border-radius:4px;overflow:hidden;margin-bottom:8px;}
+.pbar-fill{height:100%;background:linear-gradient(90deg,var(--navy-lt),var(--gold));border-radius:4px;width:0%;transition:width .4s;}
+.pbar-lbl{font-size:.78rem;color:var(--gray);font-family:var(--font-ui);}
+
+/* Training option */
+.use-training{text-align:center;margin-top:2rem;}
+.ut-divider{margin:.8rem 0;color:var(--gray);font-size:.75rem;}
+.btn-training{background:rgba(27,58,107,.4);border:1px solid rgba(46,109,164,.4);color:var(--off-white);padding:12px 26px;border-radius:8px;font-family:var(--font-ui);font-weight:600;font-size:.9rem;cursor:pointer;transition:all var(--tr);}
+.btn-training:hover{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.05);}
+.ut-note{font-size:.7rem;color:var(--gray);margin-top:6px;}
+
+/* Preview */
+.preview-box{margin-top:2rem;}
+.preview-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;}
+.ph-title{font-family:var(--font-ui);font-weight:700;color:var(--white);}
+.ph-info{font-size:.75rem;color:var(--gold);font-family:var(--font-hud);}
+.tbl-wrap{overflow-x:auto;}
+.preview-tbl{width:100%;border-collapse:collapse;}
+.preview-tbl th{background:var(--navy);color:var(--gold);font-family:var(--font-ui);font-weight:700;font-size:.72rem;padding:8px 12px;text-align:left;white-space:nowrap;border:1px solid rgba(46,109,164,.3);text-transform:uppercase;letter-spacing:.05em;}
+.preview-tbl td{font-size:.76rem;color:var(--off-white);padding:7px 12px;border:1px solid rgba(46,109,164,.12);white-space:nowrap;}
+.preview-tbl tr:nth-child(even) td{background:rgba(27,58,107,.15);}
+.preview-tbl tr:hover td{background:rgba(46,109,164,.15);}
+
+.btn-next{display:block;width:fit-content;margin:1.5rem 0 0 auto;background:linear-gradient(135deg,var(--gold),var(--gold-lt));color:var(--navy);font-family:var(--font-ui);font-weight:800;font-size:.95rem;padding:12px 28px;border-radius:8px;border:none;cursor:pointer;transition:transform .2s,box-shadow .2s;}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 7px 22px rgba(255,215,0,.35);}
+
+/* ── Analysis Grid ── */
+.analyze-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-bottom:1.4rem;}
+.ag-card{background:var(--bg-card2);border:1px solid rgba(46,109,164,.22);border-radius:12px;padding:1.5rem;}
+.ag-card.wide{grid-column:1/-1;}
+.ag-title{font-family:var(--font-ui);font-weight:700;font-size:.9rem;color:var(--white);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid rgba(46,109,164,.18);}
+
+/* Chart bars */
+.chart-bars{display:flex;flex-direction:column;gap:8px;}
+.cb-row{display:flex;align-items:center;gap:10px;}
+.cb-lbl{font-size:.72rem;color:var(--gray);width:90px;flex-shrink:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cb-track{flex:1;height:19px;background:rgba(46,109,164,.13);border-radius:4px;overflow:hidden;}
+.cb-fill{height:100%;background:linear-gradient(90deg,var(--navy-lt),var(--gold));border-radius:4px;width:0%;transition:width 1.1s cubic-bezier(.4,0,.2,1);}
+.cb-fill.ncb{background:linear-gradient(90deg,var(--green),var(--green-lt));}
+.cb-fill.eq{background:linear-gradient(90deg,var(--navy-mid),var(--cyan));}
+.cb-val{font-family:var(--font-hud);font-size:.66rem;color:var(--gold);width:36px;flex-shrink:0;}
+
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:1.5rem;}
+.donut-svg{width:145px;height:145px;flex-shrink:0;}
+.donut-legend{display:flex;flex-direction:column;gap:7px;}
+.dl-item{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--gray);}
+.dl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* Gauge */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:.5rem;}
+.gauge-svg{width:190px;height:105px;}
+.gauge-num{font-family:var(--font-hud);font-size:2.2rem;font-weight:800;color:var(--gold);text-align:center;}
+.gauge-lbl{font-size:.65rem;color:var(--gray);text-align:center;text-transform:uppercase;letter-spacing:.1em;}
+
+/* Report params */
+.rp-wrap{background:var(--bg-card2);border:1px solid rgba(46,109,164,.22);border-radius:12px;padding:1.5rem;display:flex;flex-wrap:wrap;gap:1.5rem;margin-bottom:1.5rem;}
+.rp-row{display:flex;flex-direction:column;gap:6px;}
+.rp-lbl{font-size:.72rem;color:var(--gray);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.rp-sel{background:var(--navy);border:1px solid rgba(46,109,164,.4);color:var(--white);font-family:var(--font-ui);font-size:.9rem;padding:9px 14px;border-radius:8px;outline:none;cursor:pointer;min-width:180px;transition:border-color var(--tr);}
+.rp-sel:focus{border-color:var(--gold);}
+
+/* Generate button */
+.btn-generate{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:linear-gradient(135deg,var(--navy-mid),var(--navy-lt));color:var(--white);font-family:var(--font-ui);font-weight:700;font-size:1.05rem;padding:16px;border-radius:10px;border:1.5px solid rgba(46,109,164,.5);cursor:pointer;transition:all var(--tr);}
+.btn-generate:hover{background:linear-gradient(135deg,var(--gold),var(--gold-lt));color:var(--navy);border-color:var(--gold);box-shadow:0 8px 26px rgba(255,215,0,.3);transform:translateY(-2px);}
+.gen-spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .8s linear infinite;}
+
+/* ── History ── */
+.history-list{display:flex;flex-direction:column;gap:.9rem;}
+.history-empty{text-align:center;color:var(--gray);padding:3rem;font-size:.9rem;}
+.history-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg-card2);border:1px solid rgba(46,109,164,.18);border-radius:10px;padding:1rem 1.5rem;animation:slideLeft .3s ease;}
+.hi-left{display:flex;flex-direction:column;gap:4px;}
+.hi-name{font-family:var(--font-ui);font-weight:700;color:var(--white);font-size:.95rem;}
+.hi-meta{font-size:.72rem;color:var(--gray);display:flex;align-items:center;gap:8px;}
+.hi-meta-time{color:var(--cyan);font-family:var(--font-hud);font-size:.65rem;}
+.hi-meta-dot{color:rgba(136,153,176,.4);}
+.hi-dl a{display:inline-block;background:rgba(26,122,74,.15);border:1px solid rgba(26,122,74,.3);color:var(--green-lt);padding:7px 18px;border-radius:6px;font-size:.78rem;text-decoration:none;font-family:var(--font-ui);font-weight:600;transition:all var(--tr);}
+.hi-dl a:hover{background:rgba(26,122,74,.3);}
+.hi-badge{display:inline-block;font-family:var(--font-hud);font-size:.5rem;color:var(--gold);border:1px solid rgba(255,215,0,.25);padding:2px 8px;border-radius:10px;letter-spacing:.08em;margin-left:6px;}
+
+/* Clear history button */
+.history-header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;}
+.btn-clear-history{background:transparent;border:1px solid rgba(192,57,43,.3);color:rgba(192,57,43,.7);font-family:var(--font-ui);font-size:.78rem;padding:6px 14px;border-radius:6px;cursor:pointer;transition:all var(--tr);}
+.btn-clear-history:hover{border-color:var(--red);color:var(--red);background:rgba(192,57,43,.08);}
+
+/* ── Animations ── */
+@keyframes pulse-g{0%,100%{box-shadow:0 0 0 0 rgba(39,174,96,.6)}50%{box-shadow:0 0 0 7px rgba(39,174,96,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(-25px)}to{opacity:1;transform:none}}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px){
+  .kpi-strip{grid-template-columns:repeat(3,1fr);}
+  .analyze-grid{grid-template-columns:1fr;}
+  .rp-wrap{display:grid;grid-template-columns:1fr 1fr;}
+}
+@media (max-width: 860px){
+  .sidebar{position:relative;width:100%;height:auto;border-right:none;border-bottom:1px solid rgba(46,109,164,.25);padding-bottom:.8rem;}
+  .sb-nav{flex-direction:row;flex-wrap:wrap;gap:.5rem;padding:.6rem 1rem 1rem;justify-content:center;}
+  .sb-link{flex:1 1 45%;padding:10px 12px;}
+  .db-main{margin-left:0;padding:1.2rem 1rem 3rem;}
+  .topbar{flex-wrap:wrap;gap:1rem;}
+  .topbar-right{width:100%;justify-content:flex-start;gap:1rem;}
+  .kpi-strip{grid-template-columns:repeat(2,1fr);}
+  .upload-zone{padding:2rem 1rem;}
+  .preview-hdr{flex-direction:column;align-items:flex-start;}
+  .preview-tbl th,.preview-tbl td{font-size:.78rem;padding:8px 10px;}
+  .history-item{flex-direction:column;align-items:flex-start;gap:.8rem;}
+  .rp-wrap{grid-template-columns:1fr;}
+  .btn-browse,.btn-training,.btn-generate{width:100%;}
+}
+@media (max-width: 640px){
+  .sb-link{flex:1 1 100%;}
+  .kpi-strip{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="scan"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo-row">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="DS Logo" class="sb-logo-img"/>
+    <div class="sb-logo-text">
+      <div class="t1">DS BLR</div>
+      <div class="t2">Report System</div>
+      <div class="t3">AC/135</div>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <button class="sb-link active" data-section="upload">
+      <span class="sb-icon">⬆</span> Upload Dataset
+      <span class="sb-step">01</span>
+    </button>
+    <button class="sb-link" data-section="analyze">
+      <span class="sb-icon">🔬</span> Analyze Data
+      <span class="sb-step">02</span>
+    </button>
+    <button class="sb-link" data-section="report">
+      <span class="sb-icon">📋</span> Generate Report
+      <span class="sb-step">03</span>
+    </button>
+    <button class="sb-link" data-section="history">
+      <span class="sb-icon">📁</span> Report History
+      <span class="sb-step">04</span>
+    </button>
+  </nav>
+
+  <!-- ── Back to Home (improved) ── -->
+  <div class="sb-footer">
+    <a href="/" class="btn-home">
+      <span class="btn-home-icon">🏠</span>
+      Back to Home
+    </a>
+    <div class="sb-credits">Cobra Tech<br/>ABVGIET Shimla</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="db-main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1 class="topbar-title">Codification Intelligence Dashboard</h1>
+      <div class="topbar-sub">Directorate of Standardisation, Bengaluru — Member AC/135</div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div class="db-clock" id="dbClock">00:00:00</div>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi-box"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-lbl">Total Items</div></div>
+    <div class="kpi-box"><div class="kpi-val" id="kpi-nsn">—</div><div class="kpi-lbl">NSN Allotted</div></div>
+    <div class="kpi-box"><div class="kpi-val" id="kpi-fwd">—</div><div class="kpi-lbl">Forwarded</div></div>
+    <div class="kpi-box"><div class="kpi-val" id="kpi-ret">—</div><div class="kpi-lbl">Returned</div></div>
+    <div class="kpi-box danger"><div class="kpi-val" id="kpi-pend">—</div><div class="kpi-lbl">Pending</div></div>
+  </div>
+
+  <!-- ══ STEP 1: UPLOAD ══════════════════════════════════════════ -->
+  <section class="db-section active" id="upload-section">
+    <div class="section-card">
+      <div class="sc-hdr">
+        <div class="sc-icon">⬆</div>
+        <div><div class="sc-title">Step 1 — Upload Dataset</div><div class="sc-sub">Upload your Excel file (.xlsx) containing NSN codification data</div></div>
+        <div class="sc-step">01</div>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <div class="uz-icon">📂</div>
+        <div class="uz-title">Drag & Drop Excel File Here</div>
+        <div class="uz-sub">or click to browse files</div>
+        <div class="uz-formats">Supported: .xlsx · .xls</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden/>
+        <button class="btn-browse" onclick="document.getElementById('fileInput').click()">Choose File</button>
+        <div id="uzProgress" style="display:none;">
+          <div class="uz-progress">
+            <div class="pbar"><div class="pbar-fill" id="pbarFill"></div></div>
+            <div class="pbar-lbl" id="pbarLbl">Uploading...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="use-training">
+        <div class="ut-divider">— OR —</div>
+        <button class="btn-training" id="useTrainingBtn">🗃️ Use Pre-loaded Training Dataset (500 records)</button>
+        <p class="ut-note">Uses the Defence Standardisation dataset included with this system</p>
+      </div>
+
+      <div id="previewBox" style="display:none;">
+        <div class="preview-box">
+          <div class="preview-hdr">
+            <span class="ph-title">📋 Data Preview</span>
+            <span class="ph-info" id="previewInfo"></span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="preview-tbl" id="previewTbl"></table>
+          </div>
+          <button class="btn-next" id="goAnalyze">Next: Analyze Data →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ STEP 2: ANALYZE ════════════════════════════════════════ -->
+  <section class="db-section" id="analyze-section">
+    <div class="section-card">
+      <div class="sc-hdr">
+        <div class="sc-icon">🔬</div>
+        <div><div class="sc-title">Step 2 — Data Analysis</div><div class="sc-sub">Deep-dive visual analytics on your codification dataset</div></div>
+        <div class="sc-step">02</div>
+      </div>
+
+      <div class="analyze-grid">
+        <div class="ag-card"><div class="ag-title">DPSU Distribution</div><div id="dpsuBars"></div></div>
+        <div class="ag-card"><div class="ag-title">Service-wise Breakdown (NCB)</div><div id="ncbBars"></div></div>
+        <div class="ag-card wide"><div class="ag-title">Top 10 Equipment Types</div><div id="equipBars"></div></div>
+        <div class="ag-card"><div class="ag-title">Processing Status Overview</div><div id="statusChart"></div></div>
+      </div>
+
+      <button class="btn-next" id="goReport">Next: Generate Report →</button>
+    </div>
+  </section>
+
+  <!-- ══ STEP 3: GENERATE ═══════════════════════════════════════ -->
+  <section class="db-section" id="report-section">
+    <div class="section-card">
+      <div class="sc-hdr">
+        <div class="sc-icon">📋</div>
+        <div><div class="sc-title">Step 3 — Generate Report</div><div class="sc-sub">Select type &amp; parameters — exports with DS Cell logo &amp; official headers</div></div>
+        <div class="sc-step">03</div>
+      </div>
+      <div class="rp-wrap">
+        <div class="rp-row">
+          <label class="rp-lbl">Year</label>
+          <select class="rp-sel" id="paramYear">
+            <option>2026</option><option>2025</option><option>2024</option><option>2023</option>
+          </select>
+        </div>
+        <div class="rp-row" id="paramMonthRow">
+          <label class="rp-lbl">Month</label>
+          <select class="rp-sel" id="paramMonth">
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Form submits in SAME TAB (no target="_blank") -->
+      <form id="generateForm" action="/generate" method="post">
+        <input type="hidden" name="filename" id="filenameField" value="" />
+        <input type="hidden" name="year" id="yearField" value="" />
+        <input type="hidden" name="month" id="monthField" value="" />
+      </form>
+      <button type="button" class="btn-generate" id="generateBtn">
+        <span id="genBtnTxt">⚡ Generate HTML Report</span>
+        <div class="gen-spinner" id="genSpinner" style="display:none;"></div>
+      </button>
+    </div>
+  </section>
+
+  <!-- ══ STEP 4: HISTORY ════════════════════════════════════════ -->
+  <section class="db-section" id="history-section">
+    <div class="section-card">
+      <div class="sc-hdr">
+        <div class="sc-icon">📁</div>
+        <div><div class="sc-title">Report History</div><div class="sc-sub">All reports generated this session — with date, time &amp; download link</div></div>
+        <div class="sc-step">04</div>
+      </div>
+
+      <div class="history-header-row">
+        <span style="font-size:.8rem;color:var(--gray);font-family:var(--font-ui);" id="historyCount"></span>
+        <button class="btn-clear-history" id="clearHistoryBtn">🗑 Clear History</button>
+      </div>
+
+      <div class="history-list" id="historyList">
+        <div class="history-empty" id="historyEmpty">No reports generated yet. Go to Step 3 to generate your first report.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+let currentFile = null, currentStats = null;
+
+// ── Section navigation ──────────────────────────────────────────
+const navLinks = document.querySelectorAll('.sb-link');
+const sections = document.querySelectorAll('.db-section');
+
+function showSection(sectionId) {
+  navLinks.forEach(link => link.classList.toggle('active', link.dataset.section === sectionId));
+  sections.forEach(section => section.classList.toggle('active', section.id === `${sectionId}-section`));
+  if (sectionId === 'history') renderHistoryList();
+}
+
+navLinks.forEach(link => link.addEventListener('click', () => showSection(link.dataset.section)));
+
+// ── KPI updater ─────────────────────────────────────────────────
+function updateKpis(stats) {
+  document.getElementById('kpi-total').textContent  = stats.total ?? '—';
+  document.getElementById('kpi-nsn').textContent    = stats.nsn_allotted ?? '—';
+  document.getElementById('kpi-fwd').textContent    = stats.forwarded ?? '—';
+  document.getElementById('kpi-ret').textContent    = stats.returned ?? '—';
+  document.getElementById('kpi-pend').textContent   = stats.pending ?? '—';
+}
+
+// ── Breakdown renderer ──────────────────────────────────────────
+function renderBreakdown(containerId, statsObj, emptyText) {
+  const container = document.getElementById(containerId);
+  if (!statsObj || !Object.keys(statsObj).length) {
+    container.innerHTML = `<div style="color:var(--gray);padding:1rem;">${emptyText}</div>`;
+    return;
+  }
+  const rows = Object.entries(statsObj)
+    .sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([key, val]) => `<div style="display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.08);">
+      <span style="color:var(--white);font-size:.88rem;">${key}</span>
+      <strong style="color:var(--gold);">${val}</strong></div>`).join('');
+  container.innerHTML = rows;
+}
+
+function renderStatus(stats) {
+  const c = document.getElementById('statusChart');
+  if (!stats) { c.innerHTML = '<div style="color:var(--gray);padding:1rem;">No data.</div>'; return; }
+  c.innerHTML = `<div style="display:grid;gap:.7rem;">
+    <div style="display:flex;justify-content:space-between;color:var(--white);"><span>Forwarded</span><strong>${stats.forwarded}</strong></div>
+    <div style="display:flex;justify-content:space-between;color:var(--white);"><span>Returned</span><strong>${stats.returned}</strong></div>
+    <div style="display:flex;justify-content:space-between;color:var(--white);"><span>Pending</span><strong>${stats.pending}</strong></div>
+    <div style="display:flex;justify-content:space-between;color:var(--white);"><span>NSN Allotted</span><strong>${stats.nsn_allotted}</strong></div>
+  </div>`;
+}
+
+async function loadAnalysis() {
+  try {
+    const filename = currentFile ? currentFile.split(',')[0] : null; // Use first file for analysis
+    const res = await fetch('/analyze', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ filename: filename }) });
+    const data = await res.json();
+    if (data.error) { alert('Analysis failed: ' + data.error); return false; }
+    updateKpis(data);
+    renderBreakdown('dpsuBars', data.by_dpsu, 'No DPSU data.');
+    renderBreakdown('ncbBars', data.by_ncb, 'No NCB data.');
+    renderBreakdown('equipBars', data.by_equipment, 'No equipment data.');
+    renderStatus(data);
+    return true;
+  } catch(e) { alert('Analysis failed.'); return false; }
+}
+
+// ── Upload ──────────────────────────────────────────────────────
+function renderPreview(filename, rows) {
+  currentFile = filename;
+  document.getElementById('previewBox').style.display = 'block';
+  document.getElementById('previewInfo').textContent = `Filename: ${filename} · ${rows.length} rows`;
+  const tbl = document.getElementById('previewTbl');
+  tbl.innerHTML = '';
+  if (!rows.length) { tbl.innerHTML = '<tr><td>No preview available</td></tr>'; return; }
+  const cols = Object.keys(rows[0]).slice(0, 8);
+  const thead = document.createElement('thead');
+  const hrow = document.createElement('tr');
+  cols.forEach(col => { const th = document.createElement('th'); th.textContent = col; hrow.appendChild(th); });
+  thead.appendChild(hrow);
+  tbl.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  rows.slice(0, 5).forEach(row => {
+    const tr = document.createElement('tr');
+    cols.forEach(col => { const td = document.createElement('td'); td.textContent = row[col] ?? ''; tr.appendChild(td); });
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+}
+
+async function uploadFile(file) {
+  document.getElementById('uzProgress').style.display = 'block';
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.error) { alert('Upload failed: ' + data.error); return; }
+    renderPreview(data.filename, data.preview);
+  } catch(e) { alert('Upload failed.');
+  } finally { document.getElementById('uzProgress').style.display = 'none'; }
+}
+
+document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files.length) uploadFile(e.target.files[0]); });
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]); });
+
+document.getElementById('useTrainingBtn').addEventListener('click', () => {
+  currentFile = null;
+  document.getElementById('previewBox').style.display = 'block';
+  document.getElementById('previewInfo').textContent = 'Using built-in training dataset.';
+  document.getElementById('previewTbl').innerHTML = '<tr><td style="padding:12px;color:#ccc;">Training dataset preview not available in this mode.</td></tr>';
+});
+
+document.getElementById('goAnalyze').addEventListener('click', async () => { if (await loadAnalysis()) showSection('analyze'); });
+document.getElementById('goReport').addEventListener('click', () => showSection('report'));
+
+// ── Generate — same tab ─────────────────────────────────────────
+document.getElementById('generateBtn').addEventListener('click', () => {
+  document.getElementById('filenameField').value = currentFile || '';
+  document.getElementById('yearField').value     = document.getElementById('paramYear').value;
+  document.getElementById('monthField').value    = document.getElementById('paramMonth').value;
+  document.getElementById('genSpinner').style.display = 'block';
+  document.getElementById('genBtnTxt').textContent    = 'Generating…';
+  document.getElementById('generateForm').submit();
+});
+
+// ── Report History (sessionStorage) ────────────────────────────
+function getHistory() {
+  try { return JSON.parse(sessionStorage.getItem('reportHistory') || '[]'); } catch(e) { return []; }
+}
+
+function renderHistoryList() {
+  const list  = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  const count = document.getElementById('historyCount');
+  const items = getHistory();
+
+  if (!items.length) {
+    if (empty) empty.style.display = 'block';
+    // Remove any old cards
+    list.querySelectorAll('.history-item').forEach(el => el.remove());
+    count.textContent = '';
+    return;
+  }
+
+  if (empty) empty.style.display = 'none';
+  count.textContent = `${items.length} report${items.length > 1 ? 's' : ''} generated`;
+
+  // Re-render all cards
+  list.querySelectorAll('.history-item').forEach(el => el.remove());
+  items.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `
+      <div class="hi-left">
+        <div class="hi-name">
+          ${item.name || 'Codification Report'}
+          <span class="hi-badge">MONTHLY</span>
+        </div>
+        <div class="hi-meta">
+          <span>📄 ${item.filename || '—'}</span>
+          <span class="hi-meta-dot">·</span>
+          <span class="hi-meta-time">🕐 ${item.time}</span>
+        </div>
+      </div>
+      <div class="hi-dl">
+        ${item.filename ? `<a href="/download/${item.filename}" title="Download Excel">⬇ Download Excel</a>` : '<span style="color:var(--gray);font-size:.8rem;">No file</span>'}
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+  sessionStorage.removeItem('reportHistory');
+  renderHistoryList();
+});
+
+// On load — render history in case user navigated back
+renderHistoryList();
+
+// ── Clock ────────────────────────────────────────────────────────
+function updateClock() {
+  const pad = n => String(n).padStart(2, '0');
+  const n = new Date();
+  document.getElementById('dbClock').textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ── Particle canvas ──────────────────────────────────────────────
+(function(){
+  const c = document.getElementById('bg-canvas'), ctx = c.getContext('2d');
+  let W, H, pts = [];
+  function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  for (let i = 0; i < 90; i++) pts.push({
+    x: Math.random()*W, y: Math.random()*H,
+    vx: (Math.random()-.5)*.3, vy: (Math.random()-.5)*.3,
+    r: Math.random()*1.2+.4, a: Math.random()*.4+.08, gold: Math.random()>.75
+  });
+  (function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < pts.length; i++) for (let j = i+1; j < pts.length; j++) {
+      const dx = pts[i].x-pts[j].x, dy = pts[i].y-pts[j].y, d = Math.hypot(dx,dy);
+      if (d < 110) { ctx.beginPath(); ctx.strokeStyle = `rgba(46,109,164,${.1*(1-d/110)})`; ctx.lineWidth = .5; ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+    }
+    pts.forEach(p => {
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = p.gold ? `rgba(255,215,0,${p.a})` : `rgba(0,212,255,${p.a*.6})`; ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+    });
+    requestAnimationFrame(draw);
+  })();
+})();
+</script>
+</body>
+</html>
