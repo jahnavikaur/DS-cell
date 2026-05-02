@@ -30,10 +30,17 @@ class DataEngine:
         self.df = self._prepare(df)
 
     def _prepare(self, df: pd.DataFrame) -> pd.DataFrame:
+        df.columns = df.columns.astype(str).str.strip()
         date_cols = ['Received_Date', 'Forward_Date', 'Return_Date', 'NSN_Allotment_Date']
         for c in date_cols:
             if c in df.columns:
                 df[c] = pd.to_datetime(df[c], dayfirst=True, errors='coerce')
+        if 'MRC' in df.columns:
+            df['MRC'] = pd.to_numeric(df['MRC'], errors='coerce')
+        if 'DPSU' in df.columns:
+            df['DPSU'] = df['DPSU'].astype(str).str.strip()
+        if 'NCB' in df.columns:
+            df['NCB'] = df['NCB'].astype(str).str.strip()
         return df
 
     def filter(self, start, end, col='Received_Date'):
@@ -51,11 +58,34 @@ class DataEngine:
         fwd      = filtered_df['Forward_Date'].notna().sum()     if 'Forward_Date'       in filtered_df.columns else 0
         nsn      = filtered_df['NSN_Allotment_Date'].notna().sum() if 'NSN_Allotment_Date' in filtered_df.columns else 0
         returned = filtered_df['Return_Date'].notna().sum()      if 'Return_Date'        in filtered_df.columns else 0
-        pending  = filtered_df[(filtered_df['Forward_Date'].notna()) & (filtered_df['NSN'].isna()) & (filtered_df['NSN_Allotment_Date'].isna())].shape[0]
+        if 'Forward_Date' in filtered_df.columns and 'NSN' in filtered_df.columns and 'NSN_Allotment_Date' in filtered_df.columns:
+            pending = filtered_df[(filtered_df['Forward_Date'].notna()) &
+                                  (filtered_df['NSN'].isna()) &
+                                  (filtered_df['NSN_Allotment_Date'].isna())].shape[0]
+        else:
+            pending = 0
         by_dpsu  = filtered_df.groupby('DPSU').size().to_dict() if 'DPSU' in filtered_df.columns else {}
         by_ncb   = filtered_df.groupby('NCB').size().to_dict()  if 'NCB'  in filtered_df.columns else {}
         by_equip = filtered_df.groupby('Equipment_Name').size().nlargest(10).to_dict() if 'Equipment_Name' in filtered_df.columns else {}
-        avg_mrc  = round(filtered_df['MRC'].mean(), 2) if 'MRC' in filtered_df.columns and total else 0
+        
+        # Detailed breakdowns by DPSU
+        if 'DPSU' in filtered_df.columns:
+            fwd_by_dpsu = filtered_df[filtered_df['Forward_Date'].notna()].groupby('DPSU').size().to_dict() if 'Forward_Date' in filtered_df.columns else {}
+            ret_by_dpsu = filtered_df[filtered_df['Return_Date'].notna()].groupby('DPSU').size().to_dict() if 'Return_Date' in filtered_df.columns else {}
+            if 'NSN' in filtered_df.columns and 'NSN_Allotment_Date' in filtered_df.columns:
+                pend_by_dpsu = filtered_df[(filtered_df['Forward_Date'].notna()) &
+                                           (filtered_df['NSN'].isna()) &
+                                           (filtered_df['NSN_Allotment_Date'].isna())].groupby('DPSU').size().to_dict()
+            else:
+                pend_by_dpsu = {}
+        else:
+            fwd_by_dpsu = ret_by_dpsu = pend_by_dpsu = {}
+        
+        if 'MRC' in filtered_df.columns and total:
+            mrc_vals = filtered_df['MRC'].dropna()
+            avg_mrc = round(mrc_vals.mean(), 2) if len(mrc_vals) else 0
+        else:
+            avg_mrc = 0
         if 'Received_Date' in filtered_df.columns and 'Forward_Date' in filtered_df.columns:
             proc = (filtered_df['Forward_Date'] - filtered_df['Received_Date']).dt.days.dropna()
             avg_proc = round(proc.mean(), 1) if len(proc) else 0
@@ -66,8 +96,9 @@ class DataEngine:
             'returned': int(returned), 'pending': int(pending),
             'by_dpsu': {k: int(v) for k, v in by_dpsu.items()},
             'by_ncb': {k: int(v) for k, v in by_ncb.items()},
-            'by_equipment': {k: int(v) for k, v in by_equip.items()},
-            'avg_mrc': float(avg_mrc), 'avg_processing_days': float(avg_proc),
+            'by_equipment': {k: int(v) for k, v in by_equip.items()},            'fwd_by_dpsu': {k: int(v) for k, v in fwd_by_dpsu.items()},
+            'ret_by_dpsu': {k: int(v) for k, v in ret_by_dpsu.items()},
+            'pend_by_dpsu': {k: int(v) for k, v in pend_by_dpsu.items()},            'avg_mrc': float(avg_mrc), 'avg_processing_days': float(avg_proc),
         }
 
     def group_for_report(self, filtered_df):
